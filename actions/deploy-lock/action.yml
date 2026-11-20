@@ -1,0 +1,30 @@
+name: Read deployment lock
+description: Resolve the latest authoritative lock status from first-parent history
+inputs:
+  source-branch:
+    description: Branch that holds the authoritative deployment lock
+    required: true
+  status-context:
+    description: Commit status context that carries the lock
+    required: true
+  token:
+    description: GitHub token with repository and status read access
+    required: true
+outputs:
+  state:
+    description: Pending for a closed lock or success for an open lock
+    value: ${{ steps.read.outputs.state }}
+  source-sha:
+    description: Commit carrying the authoritative status
+    value: ${{ steps.read.outputs.source-sha }}
+runs:
+  using: composite
+  steps:
+    - id: read
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        SOURCE_BRANCH: ${{ inputs.source-branch }}
+        STATUS_CONTEXT: ${{ inputs.status-context }}
+        BEFORE_SHA: ${{ github.event.before }}
+      run: bash "$GITHUB_ACTION_PATH/read.sh"

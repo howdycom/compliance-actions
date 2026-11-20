@@ -1,0 +1,36 @@
+name: Deployment lock
+on:
+  workflow_call:
+    inputs:
+      source-branch:
+        type: string
+        required: true
+      status-context:
+        type: string
+        required: true
+    outputs:
+      state:
+        description: Authoritative status, pending or success
+        value: ${{ jobs.read.outputs.state }}
+      source-sha:
+        description: Commit carrying the authoritative status
+        value: ${{ jobs.read.outputs.source-sha }}
+permissions: {}
+jobs:
+  read:
+    name: Read deployment lock
+    permissions:
+      contents: read
+      statuses: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      state: ${{ steps.lock.outputs.state }}
+      source-sha: ${{ steps.lock.outputs.source-sha }}
+    steps:
+      - id: lock
+        uses: $/actions/deploy-lock
+        with:
+          source-branch: ${{ inputs.source-branch }}
+          status-context: ${{ inputs.status-context }}
+          token: ${{ github.token }}
