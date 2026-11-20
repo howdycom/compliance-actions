@@ -4,7 +4,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 fixture=$(mktemp -d)
 trap 'rm -rf "$fixture"' EXIT
 cd "$fixture"
-git init -q
+git init -q -b fixture
 git config user.name 'Test Contributor'
 git config user.email test
 git commit --allow-empty -qm baseline
@@ -44,11 +44,25 @@ if CONFIG_PATH=missing bash "$scan"; then exit 1; fi
 bash "$root/scripts/public-safety.sh"
 brand='how'
 brand+='dy'
-printf '%s\n' "$brand" > private.txt
+clean_commit=$(git rev-parse HEAD)
+printf '\000%s\000\n' "$brand" > private.txt
 git add private.txt
 git commit -qm 'Add private fixture'
 git rm -q private.txt
 git commit -qm 'Remove private fixture'
+if bash "$root/scripts/public-safety.sh"; then exit 1; fi
+
+git checkout -q --detach "$clean_commit"
+git branch -D fixture >/dev/null
+path=$'fixture\n'
+path+="$brand"
+touch "$path"
+git add "$path"
+git commit -qm 'Add path fixture'
+if bash "$root/scripts/public-safety.sh"; then exit 1; fi
+
+git checkout -q --detach "$clean_commit"
+git commit --allow-empty -qm "$brand"
 if bash "$root/scripts/public-safety.sh"; then exit 1; fi
 
 check="$root/actions/dependency-audit/check.mjs"
