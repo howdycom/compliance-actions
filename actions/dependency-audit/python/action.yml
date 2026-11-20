@@ -4,10 +4,29 @@ inputs:
   output-path:
     required: true
     description: Directory for the caller-owned inventory and audit results
+  check-lock-freshness:
+    description: Verify each tracked uv lock against its project manifest
+    default: 'false'
+  install-auditor:
+    description: Install the hash-locked auditor in an isolated virtual environment
+    default: 'false'
 runs:
   using: composite
   steps:
+    - if: inputs.check-lock-freshness == 'true'
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/check-locks.sh"
     - shell: bash
       env:
         OUTPUT_PATH: ${{ inputs.output-path }}
-      run: python "$GITHUB_ACTION_PATH/audit_dependencies.py" --output "$OUTPUT_PATH"
+        INSTALL_AUDITOR: ${{ inputs.install-auditor }}
+      run: |
+        interpreter=python
+        if [[ "$INSTALL_AUDITOR" == true ]]; then
+          environment=$(mktemp -d)
+          trap 'rm -rf "$environment"' EXIT
+          python -I -m venv "$environment"
+          interpreter="$environment/bin/python"
+          "$interpreter" -I -m pip install --quiet --require-hashes -r "$GITHUB_ACTION_PATH/requirements.txt"
+        fi
+        "$interpreter" -I "$GITHUB_ACTION_PATH/audit_dependencies.py" --output "$OUTPUT_PATH"
