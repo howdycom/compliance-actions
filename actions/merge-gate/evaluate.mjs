@@ -2,8 +2,26 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+function validRequirements(requirements) {
+  if (!requirements || typeof requirements !== 'object' || Array.isArray(requirements)) return false;
+  const entries = Object.entries(requirements);
+  return entries.length > 0 && entries.every(([path, rule]) =>
+    /^\.github\/workflows\/[^/]+\.ya?ml$/.test(path) &&
+    ['pull_request', 'pull_request_target'].includes(rule?.event) &&
+    Array.isArray(rule.jobs) && rule.jobs.length > 0 &&
+    rule.jobs.every(name => typeof name === 'string' && name.trim().length > 0) &&
+    new Set(rule.jobs).size === rule.jobs.length
+  );
+}
+
 export function evaluate(evidence) {
   const { number, head, base, current, requirements, runs, statuses, statusContext } = evidence;
+  if (!validRequirements(requirements) || !Number.isSafeInteger(number) || number < 1 ||
+      typeof head !== 'string' || !head || typeof base !== 'string' || !base ||
+      !Array.isArray(runs) || !Array.isArray(statuses) ||
+      typeof statusContext !== 'string' || !statusContext.trim() || !current?.head || !current?.base) {
+    return { state: 'error', reason: 'invalid-evidence' };
+  }
   if (current.head.sha !== head || current.base.sha !== base || current.number !== number) {
     return { state: 'error', reason: 'revision-changed' };
   }

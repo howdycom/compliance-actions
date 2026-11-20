@@ -59,3 +59,17 @@ test('rejects ambiguous jobs and explicit lock failure', () => {
   evidence.statuses[0].state = 'failure';
   assert.equal(evaluate(evidence).reason, 'lock-failed');
 });
+
+test('rejects snapshots that cannot prove which jobs or status to require', () => {
+  for (const requirements of [
+    {}, [], { [workflow]: { event: 'push', jobs: ['test'] } },
+    { [workflow]: { event: 'pull_request', jobs: [] } },
+    { [workflow]: { event: 'pull_request', jobs: ['test', 'test'] } },
+  ]) {
+    assert.deepEqual(evaluate({ ...fixture(), requirements }), {
+      state: 'error', reason: 'invalid-evidence',
+    });
+  }
+  assert.equal(evaluate({ ...fixture(), statuses: null }).reason, 'invalid-evidence');
+  assert.equal(evaluate({ ...fixture(), statusContext: '' }).reason, 'invalid-evidence');
+});
