@@ -42,6 +42,8 @@ on:
       scan-mode:
         type: string
         default: "history"
+      manual-base-branch:
+        type: string
       config-path:
         type: string
         default: ""
@@ -69,6 +71,7 @@ jobs:
     with:
       scan-mode: ${{ inputs.scan-mode }}
       base-sha: ${{ inputs.base-sha }}
+      manual-base-branch: ${{ inputs.manual-base-branch }}
       config-path: ${{ inputs.config-path }}
       ignore-path: ${{ inputs.ignore-path }}
       allow-inline: ${{ inputs.allow-inline }}

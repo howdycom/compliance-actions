@@ -16,10 +16,10 @@ scan() {
   return "$status"
 }
 
-[[ $(git rev-parse --is-shallow-repository) == false ]]
+[[ $(git rev-parse --is-shallow-repository) == false ]] || exit 1
 policy=(--ignore-gitleaks-allow)
 if [[ -n ${CONFIG_PATH:-} ]]; then
-  [[ -f $CONFIG_PATH ]]
+  [[ -f $CONFIG_PATH ]] || exit 1
   policy+=(--config "$CONFIG_PATH")
 else
   # Override discovery of caller-provided configuration.
@@ -28,7 +28,7 @@ else
   policy+=(--config "$GITHUB_ACTION_PATH/default.toml")
 fi
 if [[ -n ${IGNORE_PATH:-} ]]; then
-  [[ -f $IGNORE_PATH ]]
+  [[ -f $IGNORE_PATH ]] || exit 1
   policy+=(--gitleaks-ignore-path "$IGNORE_PATH")
 else
   policy+=(--gitleaks-ignore-path "$GITHUB_ACTION_PATH/empty.ignore")
@@ -37,13 +37,28 @@ if [[ ${ALLOW_INLINE:-false} == true ]]; then
   policy=("${policy[@]:1}")
 fi
 
+scan_range() {
+  local base=$1
+  [[ $base =~ ^[a-f0-9]{40}$ ]] || return 1
+  git cat-file -e "${base}^{commit}" || return 1
+  scan dir . || return 1
+  scan git --log-opts="--remerge-diff ${base}..HEAD" .
+}
+
 case "${SCAN_MODE:-history}" in
   history) scan git --log-opts='--all --remerge-diff' . ;;
-  range)
-    [[ ${BASE_SHA:-} =~ ^[0-9a-f]{40}$ ]]
-    git cat-file -e "${BASE_SHA}^{commit}"
-    scan dir .
-    scan git --log-opts="--remerge-diff ${BASE_SHA}..HEAD" .
+  range) scan_range "${BASE_SHA:-}" ;;
+  event)
+    case "${GITHUB_EVENT_NAME:-}" in
+      pull_request) scan_range "${PR_BASE_SHA:-}" ;;
+      push) scan_range "${PUSH_BEFORE_SHA:-}" ;;
+      workflow_dispatch)
+        git check-ref-format "refs/heads/${MANUAL_BASE_BRANCH:-}" || exit 1
+        merge_base=$(git merge-base HEAD "refs/remotes/origin/$MANUAL_BASE_BRANCH") || exit 1
+        scan_range "$merge_base"
+        ;;
+      *) exit 1 ;;
+    esac
     ;;
   *) exit 1 ;;
 esac
