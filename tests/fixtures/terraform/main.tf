@@ -1,0 +1,3 @@
+output "identity" {
+  value = "application"
+}

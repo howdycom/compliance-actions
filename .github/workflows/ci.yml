@@ -37,3 +37,8 @@ jobs:
       iac-guard: true
       secret-scan: true
       supply-chain: true
+      runtime-identity: true
+      terraform-version: '1.16.1'
+      directories: tests/fixtures/terraform
+      dependency-audit: true
+      dependency-directory: tests/fixtures/npm
