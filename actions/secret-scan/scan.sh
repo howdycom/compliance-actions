@@ -48,6 +48,17 @@ scan_range() {
 case "${SCAN_MODE:-history}" in
   history) scan git --log-opts='--all --remerge-diff' . ;;
   range) scan_range "${BASE_SHA:-}" ;;
+  commit-range)
+    [[ ${HEAD_SHA:-} =~ ^[a-f0-9]{40}$ ]] || exit 1
+    git cat-file -e "${HEAD_SHA}^{commit}" || exit 1
+    if [[ -z ${BASE_SHA:-} || $BASE_SHA == 0000000000000000000000000000000000000000 ]]; then
+      scan git --log-opts="--remerge-diff $HEAD_SHA" .
+    else
+      [[ $BASE_SHA =~ ^[a-f0-9]{40}$ ]] || exit 1
+      git cat-file -e "${BASE_SHA}^{commit}" || exit 1
+      scan git --log-opts="--remerge-diff $BASE_SHA..$HEAD_SHA" .
+    fi
+    ;;
   event)
     case "${GITHUB_EVENT_NAME:-}" in
       pull_request) scan_range "${PR_BASE_SHA:-}" ;;

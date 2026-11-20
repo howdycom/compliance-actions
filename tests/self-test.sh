@@ -40,6 +40,11 @@ git rm -q value.txt
 git commit -qm 'Remove scanner fixture'
 if CONFIG_PATH=fixture.toml SCAN_MODE=range BASE_SHA="$base" bash "$scan"; then exit 1; fi
 if CONFIG_PATH=missing bash "$scan"; then exit 1; fi
+head=$(git rev-parse HEAD)
+if CONFIG_PATH=fixture.toml SCAN_MODE=commit-range HEAD_SHA="$head" BASE_SHA="$base" bash "$scan"; then exit 1; fi
+if CONFIG_PATH=fixture.toml SCAN_MODE=commit-range HEAD_SHA="$head" BASE_SHA=0000000000000000000000000000000000000000 bash "$scan"; then exit 1; fi
+CONFIG_PATH=fixture.toml SCAN_MODE=commit-range HEAD_SHA="$head" BASE_SHA="$head" bash "$scan"
+if SCAN_MODE=commit-range HEAD_SHA=missing bash "$scan"; then exit 1; fi
 git update-ref refs/remotes/origin/fixture "$base"
 if CONFIG_PATH=fixture.toml SCAN_MODE=event GITHUB_EVENT_NAME=pull_request PR_BASE_SHA="$base" bash "$scan"; then exit 1; fi
 if CONFIG_PATH=fixture.toml SCAN_MODE=event GITHUB_EVENT_NAME=push PUSH_BEFORE_SHA="$base" bash "$scan"; then exit 1; fi

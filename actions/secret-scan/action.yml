@@ -2,10 +2,13 @@ name: Secret scan
 description: Secret scan in a caller checkout
 inputs:
   scan-mode:
-    description: Scan history, range, or by event
+    description: Scan history, range, commit-range, or by event
     default: "history"
   base-sha:
     description: Base commit for range mode
+    default: ""
+  head-sha:
+    description: Exact head commit for commit-range
     default: ""
   manual-base-branch:
     description: Branch to compare against on a manual event scan
@@ -31,6 +34,7 @@ runs:
         MANUAL_BASE_BRANCH: ${{ inputs.manual-base-branch }}
         PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         PUSH_BEFORE_SHA: ${{ github.event.before }}
+        HEAD_SHA: ${{ inputs.head-sha }}
         BASE_SHA: ${{ inputs.base-sha }}
         CONFIG_PATH: ${{ inputs.config-path }}
         IGNORE_PATH: ${{ inputs.ignore-path }}
