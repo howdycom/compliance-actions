@@ -1,0 +1,7 @@
+name: Immutable action references
+description: Require immutable references in GitHub Actions workflows and action manifests
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: ruby "$GITHUB_ACTION_PATH/check.rb"

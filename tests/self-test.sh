@@ -58,3 +58,16 @@ node "$check" audit.json baseline.json
 if node "$check" audit.json; then exit 1; fi
 printf '%s\n' '{"error":{"code":"UNAVAILABLE"}}' > audit.json
 if node "$check" audit.json baseline.json; then exit 1; fi
+
+mkdir -p .github/workflows
+cat > .github/workflows/fixture.yml <<'YAML'
+jobs:
+  test:
+    steps:
+      - { uses: "./actions/example" }
+YAML
+ruby "$root/actions/supply-chain/check.rb"
+cat >> .github/workflows/fixture.yml <<'YAML'
+      - { uses: "publisher/example@v1" }
+YAML
+if ruby "$root/actions/supply-chain/check.rb"; then exit 1; fi

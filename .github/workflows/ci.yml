@@ -26,3 +26,4 @@ jobs:
     with:
       iac-guard: true
       secret-scan: true
+      supply-chain: true

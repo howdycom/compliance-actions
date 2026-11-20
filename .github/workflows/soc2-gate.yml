@@ -2,6 +2,9 @@ name: SOC 2 gate
 on:
   workflow_call:
     inputs:
+      supply-chain:
+        type: boolean
+        default: false
       iac-guard:
         type: boolean
         default: false
@@ -47,13 +50,20 @@ jobs:
       config-path: ${{ inputs.config-path }}
       ignore-path: ${{ inputs.ignore-path }}
       allow-inline: ${{ inputs.allow-inline }}
+  supply-chain:
+    if: inputs.supply-chain
+    permissions:
+      contents: read
+    uses: ./.github/workflows/supply-chain.yml
   aggregate:
     name: Aggregate enabled controls
     permissions: {}
     runs-on: ubuntu-latest
-    needs: [iac-guard, secret-scan]
+    needs: [iac-guard, secret-scan, supply-chain]
     if: always()
     env:
+      SUPPLY_ENABLED: ${{ inputs.supply-chain }}
+      SUPPLY_RESULT: ${{ needs.supply-chain.result }}
       IAC_ENABLED: ${{ inputs.iac-guard }}
       IAC_RESULT: ${{ needs.iac-guard.result }}
       SECRETS_ENABLED: ${{ inputs.secret-scan }}
@@ -62,6 +72,7 @@ jobs:
       - name: Require success from every enabled control
         shell: bash
         run: |
-          [[ "$IAC_ENABLED" == true || "$SECRETS_ENABLED" == true ]]
+          [[ "$IAC_ENABLED" == true || "$SECRETS_ENABLED" == true || "$SUPPLY_ENABLED" == true ]]
           [[ "$IAC_ENABLED" == false || "$IAC_RESULT" == success ]]
           [[ "$SECRETS_ENABLED" == false || "$SECRETS_RESULT" == success ]]
+          [[ "$SUPPLY_ENABLED" == false || "$SUPPLY_RESULT" == success ]]
