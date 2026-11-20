@@ -1,0 +1,13 @@
+name: Evaluate image vulnerabilities
+description: Check a Trivy inventory for fixable high and critical image vulnerabilities
+inputs:
+  report-path:
+    required: true
+    description: Trivy v2 JSON inventory with packages and vulnerabilities
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        REPORT_PATH: ${{ inputs.report-path }}
+      run: python "$GITHUB_ACTION_PATH/check_image_vulnerabilities.py" "$REPORT_PATH"

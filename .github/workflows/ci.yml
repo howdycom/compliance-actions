@@ -23,6 +23,14 @@ jobs:
       - run: bash tests/dependency-audit.sh
       - run: node --test tests/dependency-exceptions.test.mjs
       - run: node --test tests/merge-gate.test.mjs
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - run: python -I -m pip install --require-hashes -r actions/dependency-audit/python/requirements.txt
+      - name: Verify Python and image audit coverage
+        run: |
+          coverage run --include='*/actions/dependency-audit/*/*.py' -m pytest tests/test_audit_dependencies.py tests/test_check_image_vulnerabilities.py -q
+          coverage report --fail-under=100
       - uses: ./actions/secret-scan
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
         with:

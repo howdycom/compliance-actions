@@ -13,3 +13,4 @@
 - Add an npm and pnpm dependency audit workflow with aggregate gate support.
 - Support caller-owned supply-chain rules for action inputs and prohibited references.
 - Add advisory-level npm audit evaluation with caller-owned expiring approvals.
+- Add Python lockfile and container image audit evaluators.

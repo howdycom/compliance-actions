@@ -1,0 +1,13 @@
+name: Audit Python lockfiles
+description: Audit every registry package version in tracked uv lockfiles
+inputs:
+  output-path:
+    required: true
+    description: Directory for the caller-owned inventory and audit results
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        OUTPUT_PATH: ${{ inputs.output-path }}
+      run: python "$GITHUB_ACTION_PATH/audit_dependencies.py" --output "$OUTPUT_PATH"
