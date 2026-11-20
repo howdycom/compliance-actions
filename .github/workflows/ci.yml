@@ -47,13 +47,14 @@ jobs:
       contents: read
     uses: ./.github/workflows/soc2-gate.yml
     with:
-      iac-guard: true
-      secret-scan: true
-      supply-chain: true
-      runtime-identity: true
+      gate-config-path: ${{ github.event_name == 'push' && 'tests/fixtures/gate-config.json' || '' }}
+      iac-guard: ${{ github.event_name != 'push' }}
+      secret-scan: ${{ github.event_name != 'push' }}
+      supply-chain: ${{ github.event_name != 'push' }}
+      runtime-identity: ${{ github.event_name != 'push' }}
       terraform-version: '1.16.1'
       directories: tests/fixtures/terraform
-      dependency-audit: true
+      dependency-audit: ${{ github.event_name != 'push' }}
       dependency-directory: tests/fixtures/npm
   merge-fixture:
     permissions:

@@ -1,0 +1,9 @@
+{
+  "controls": [
+    "iac-guard",
+    "secret-scan",
+    "supply-chain",
+    "runtime-identity",
+    "dependency-audit"
+  ]
+}

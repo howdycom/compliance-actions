@@ -2,6 +2,9 @@ name: SOC 2 gate
 on:
   workflow_call:
     inputs:
+      gate-config-path:
+        description: Optional JSON control selection from the protected base on pull requests
+        type: string
       dependency-audit:
         type: boolean
         default: false
@@ -55,8 +58,39 @@ on:
         default: "false"
 permissions: {}
 jobs:
+  configuration:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      controls: ${{ steps.config.outputs.controls }}
+    steps:
+      - if: inputs.gate-config-path != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+      - id: config
+        shell: bash
+        env:
+          CONFIG_PATH: ${{ inputs.gate-config-path }}
+        run: |
+          controls='[]'
+          if [[ -n "$CONFIG_PATH" ]]; then
+            controls=$(jq -ces '
+              ["iac-guard","secret-scan","supply-chain","runtime-identity","dependency-audit"] as $allowed
+              | if length != 1 then error("Expected one configuration object") else .[0] end
+              | if type != "object" or keys != ["controls"] or (.controls | type) != "array"
+                then error("Expected a controls array") else .controls end
+              | if all(.[]; . as $name | $allowed | index($name) != null)
+                then unique else error("Unknown control") end
+            ' -- "$CONFIG_PATH")
+          fi
+          printf 'controls=%s\n' "$controls" >> "$GITHUB_OUTPUT"
   iac-guard:
-    if: inputs.iac-guard
+    needs: configuration
+    if: inputs.iac-guard || contains(fromJSON(needs.configuration.outputs.controls || '[]'), 'iac-guard')
     permissions:
       contents: read
     uses: ./.github/workflows/iac-guard.yml
@@ -64,7 +98,8 @@ jobs:
       base-sha: ${{ inputs.base-sha }}
       allowed-paths: ${{ inputs.allowed-paths }}
   secret-scan:
-    if: inputs.secret-scan
+    needs: configuration
+    if: inputs.secret-scan || contains(fromJSON(needs.configuration.outputs.controls || '[]'), 'secret-scan')
     permissions:
       contents: read
     uses: ./.github/workflows/secret-scan.yml
@@ -76,14 +111,16 @@ jobs:
       ignore-path: ${{ inputs.ignore-path }}
       allow-inline: ${{ inputs.allow-inline }}
   supply-chain:
-    if: inputs.supply-chain
+    needs: configuration
+    if: inputs.supply-chain || contains(fromJSON(needs.configuration.outputs.controls || '[]'), 'supply-chain')
     permissions:
       contents: read
     uses: ./.github/workflows/supply-chain.yml
     with:
       policy-path: ${{ inputs.supply-chain-policy-path }}
   runtime-identity:
-    if: inputs.runtime-identity
+    needs: configuration
+    if: inputs.runtime-identity || contains(fromJSON(needs.configuration.outputs.controls || '[]'), 'runtime-identity')
     permissions:
       contents: read
     uses: ./.github/workflows/runtime-identity.yml
@@ -91,7 +128,8 @@ jobs:
       terraform-version: ${{ inputs.terraform-version }}
       directories: ${{ inputs.directories }}
   dependency-audit:
-    if: inputs.dependency-audit
+    needs: configuration
+    if: inputs.dependency-audit || contains(fromJSON(needs.configuration.outputs.controls || '[]'), 'dependency-audit')
     permissions:
       contents: read
     uses: ./.github/workflows/dependency-audit.yml
@@ -104,23 +142,25 @@ jobs:
     name: Aggregate enabled controls
     permissions: {}
     runs-on: ubuntu-latest
-    needs: [iac-guard, secret-scan, supply-chain, runtime-identity, dependency-audit]
+    needs: [configuration, iac-guard, secret-scan, supply-chain, runtime-identity, dependency-audit]
     if: always()
     env:
-      DEPENDENCY_ENABLED: ${{ inputs.dependency-audit }}
+      CONFIG_RESULT: ${{ needs.configuration.result }}
+      DEPENDENCY_ENABLED: ${{ inputs.dependency-audit || contains(fromJSON(needs.configuration.outputs.controls || '[]'), 'dependency-audit') }}
       DEPENDENCY_RESULT: ${{ needs.dependency-audit.result }}
-      IDENTITY_ENABLED: ${{ inputs.runtime-identity }}
+      IDENTITY_ENABLED: ${{ inputs.runtime-identity || contains(fromJSON(needs.configuration.outputs.controls || '[]'), 'runtime-identity') }}
       IDENTITY_RESULT: ${{ needs.runtime-identity.result }}
-      SUPPLY_ENABLED: ${{ inputs.supply-chain }}
+      SUPPLY_ENABLED: ${{ inputs.supply-chain || contains(fromJSON(needs.configuration.outputs.controls || '[]'), 'supply-chain') }}
       SUPPLY_RESULT: ${{ needs.supply-chain.result }}
-      IAC_ENABLED: ${{ inputs.iac-guard }}
+      IAC_ENABLED: ${{ inputs.iac-guard || contains(fromJSON(needs.configuration.outputs.controls || '[]'), 'iac-guard') }}
       IAC_RESULT: ${{ needs.iac-guard.result }}
-      SECRETS_ENABLED: ${{ inputs.secret-scan }}
+      SECRETS_ENABLED: ${{ inputs.secret-scan || contains(fromJSON(needs.configuration.outputs.controls || '[]'), 'secret-scan') }}
       SECRETS_RESULT: ${{ needs.secret-scan.result }}
     steps:
       - name: Require success from every enabled control
         shell: bash
         run: |
+          [[ "$CONFIG_RESULT" == success ]]
           [[ "$IAC_ENABLED" == true || "$SECRETS_ENABLED" == true || "$SUPPLY_ENABLED" == true || "$IDENTITY_ENABLED" == true || "$DEPENDENCY_ENABLED" == true ]]
           [[ "$IAC_ENABLED" == false || "$IAC_RESULT" == success ]]
           [[ "$SECRETS_ENABLED" == false || "$SECRETS_RESULT" == success ]]

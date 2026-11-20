@@ -7,3 +7,5 @@
 5. Remove redundant local code after parity passes. To roll back, restore the previous workflow and scripts or repin the last validated SHA.
 
 Private distribution requires Actions access settings that allow the consumer to read the shared actions. Scope distribution before enabling it. Replace the placeholders in the example with your chosen distribution repository.
+
+For a shared policy file, set `gate-config-path` to a caller-owned JSON file with one `controls` array, such as `{"controls":["iac-guard","secret-scan"]}`. Explicit boolean inputs can enable extra controls. Keep required controls in the protected base or in a trusted caller workflow. On a pull request, the gate reads the config from the base commit. Tool flags, exception files and branch triggers remain caller inputs.
