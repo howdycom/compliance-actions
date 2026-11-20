@@ -1,7 +1,13 @@
 name: Immutable action references
 description: Require immutable references in GitHub Actions workflows and action manifests
+inputs:
+  policy-path:
+    description: Optional caller-owned JSON policy file
+    default: ""
 runs:
   using: composite
   steps:
     - shell: bash
+      env:
+        POLICY_PATH: ${{ inputs.policy-path }}
       run: ruby "$GITHUB_ACTION_PATH/check.rb"

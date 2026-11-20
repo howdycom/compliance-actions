@@ -11,3 +11,4 @@
 - Add revision-bound merge evidence evaluation.
 - Add Cloud Storage evidence export with caller-supplied OIDC configuration.
 - Add an npm and pnpm dependency audit workflow with aggregate gate support.
+- Support caller-owned supply-chain rules for action inputs and prohibited references.

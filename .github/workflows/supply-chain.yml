@@ -1,6 +1,9 @@
 name: Supply chain
 on:
   workflow_call:
+    inputs:
+      policy-path:
+        type: string
 permissions: {}
 jobs:
   check:
@@ -14,3 +17,5 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/actions/supply-chain
+        with:
+          policy-path: ${{ inputs.policy-path }}

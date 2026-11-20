@@ -22,6 +22,8 @@ on:
         type: string
       directories:
         type: string
+      supply-chain-policy-path:
+        type: string
       supply-chain:
         type: boolean
         default: false
@@ -75,6 +77,8 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/supply-chain.yml
+    with:
+      policy-path: ${{ inputs.supply-chain-policy-path }}
   runtime-identity:
     if: inputs.runtime-identity
     permissions:

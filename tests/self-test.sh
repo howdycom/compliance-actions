@@ -71,3 +71,20 @@ cat >> .github/workflows/fixture.yml <<'YAML'
       - { uses: "publisher/example@v1" }
 YAML
 if ruby "$root/actions/supply-chain/check.rb"; then exit 1; fi
+
+cat > .github/workflows/fixture.yml <<'YAML'
+jobs:
+  test:
+    steps:
+      - uses: publisher/example@cccccccccccccccccccccccccccccccccccccccc
+        with:
+          attestation: true
+YAML
+printf '%s\n' '{"action-inputs":{"publisher/example":{"attestation":[true]}}}' > policy.json
+POLICY_PATH=policy.json ruby "$root/actions/supply-chain/check.rb"
+printf '%s\n' '{"action-inputs":{"publisher/example":{"attestation":[false]}}}' > policy.json
+if POLICY_PATH=policy.json ruby "$root/actions/supply-chain/check.rb"; then exit 1; fi
+printf '%s\n' '{"forbidden-text":["publisher/example"]}' > policy.json
+if POLICY_PATH=policy.json ruby "$root/actions/supply-chain/check.rb"; then exit 1; fi
+printf '%s\n' '{"unexpected":true}' > policy.json
+if POLICY_PATH=policy.json ruby "$root/actions/supply-chain/check.rb"; then exit 1; fi
