@@ -1,0 +1,21 @@
+name: Runtime identity validation
+description: Run caller-owned Terraform identity contract tests
+inputs:
+  terraform-version:
+    description: Exact Terraform version
+    required: true
+  directories:
+    description: Newline-delimited Terraform directories relative to the checkout
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+      with:
+        terraform_version: ${{ inputs.terraform-version }}
+        terraform_wrapper: false
+    - shell: bash
+      env:
+        TERRAFORM_DIRECTORIES: ${{ inputs.directories }}
+        TF_IN_AUTOMATION: 'true'
+      run: bash "$GITHUB_ACTION_PATH/verify.sh"

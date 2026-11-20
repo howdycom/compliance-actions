@@ -7,6 +7,7 @@ Reusable GitHub Actions for preventive controls that support SOC 2.
 | [Terraform artifact guard](actions/iac-guard/README.md) | CC6.1, CC8.1 |
 | [Dependency audit counts](actions/dependency-audit/README.md) | CC7.1 |
 | [Immutable action references](actions/supply-chain/README.md) | CC8.1 |
+| [Runtime identity validation](actions/runtime-identity/README.md) | CC6.1, CC8.1 |
 | [Secret scanning](actions/secret-scan/README.md) | CC6.1, CC7.1 |
 
 Copy the [example caller](examples/compliance.yml) into your workflows and replace the repository and full commit SHA placeholders. Inputs are declared in the called workflows. Set branch and event filters in the caller. Review the [migration guide](MIGRATION.md) before making a check required.

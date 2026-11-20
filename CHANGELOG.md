@@ -6,3 +6,4 @@
 - Add an aggregate gate and public-safety checks.
 - Add severity-count evaluation for npm and pnpm audit reports.
 - Add immutable workflow and action reference validation.
+- Add Terraform runtime identity contract test orchestration.

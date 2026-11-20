@@ -19,6 +19,11 @@ jobs:
       - run: bash actions/secret-scan/install.sh
       - run: bash tests/self-test.sh
       - uses: ./actions/secret-scan
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: '1.16.1'
+          terraform_wrapper: false
+      - run: bash tests/runtime-identity.sh
   integration:
     permissions:
       contents: read
