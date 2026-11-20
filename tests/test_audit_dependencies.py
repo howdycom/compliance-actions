@@ -117,7 +117,7 @@ def test_clean_and_vulnerable_scan_exit_and_evidence(tmp_path, monkeypatch, vuln
     assert (output / "python-0.txt").read_text() == "sqlparse==0.6.0\n"
     assert not (output / "python-0.stderr").exists()
     command, kwargs = calls[0]
-    assert command[:3] == [scanner.sys.executable, "-m", "pip_audit"]
+    assert command[:4] == [scanner.sys.executable, "-I", "-m", "pip_audit"]
     assert "--disable-pip" in command and "--no-deps" in command
     assert kwargs["timeout"] == 600 and kwargs.get("shell", False) is False
 
@@ -173,3 +173,12 @@ def test_cli_entry_point(tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as caught:
         runpy.run_path(str(Path(scanner.__file__)), run_name="__main__")
     assert caught.value.code == 0
+
+
+def test_inventory_rejects_linked_lock(tmp_path, monkeypatch):
+    target = tmp_path / "original.toml"
+    target.write_text("")
+    (tmp_path / "uv.lock").symlink_to(target)
+    tracked(monkeypatch, "uv.lock\0")
+    with pytest.raises(ValueError, match="Lockfile must be"):
+        scanner.inventory(tmp_path)

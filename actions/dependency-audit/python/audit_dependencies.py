@@ -26,7 +26,10 @@ def inventory(root: Path) -> tuple[dict[tuple[str, str], list[str]], list[dict[s
     pairs: dict[tuple[str, str], list[str]] = {}
     local = []
     for name in filter(None, names):
-        data = tomllib.loads((root / name).read_text())
+        lock = root / name
+        if lock.is_symlink() or not lock.resolve().is_relative_to(root.resolve()):
+            raise ValueError("Lockfile must be a regular path inside the checkout")
+        data = tomllib.loads(lock.read_text())
         packages = data.get("package", [])
         if not packages and name != "uv.lock":
             raise ValueError(f"Empty application lock: {name}")
@@ -75,6 +78,7 @@ def audit(root: Path, output: Path) -> int:
         completed = subprocess.run(
             [
                 sys.executable,
+                "-I",
                 "-m",
                 "pip_audit",
                 "--disable-pip",
