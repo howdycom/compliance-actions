@@ -4,3 +4,4 @@
 
 - Add reusable Terraform artifact and secret scanning controls.
 - Add an aggregate gate and public-safety checks.
+- Add severity-count evaluation for npm and pnpm audit reports.

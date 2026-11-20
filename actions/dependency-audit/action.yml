@@ -1,0 +1,17 @@
+name: Dependency audit counts
+description: Compare npm or pnpm audit JSON against caller-owned severity limits
+inputs:
+  report-path:
+    description: Path to the npm or pnpm audit JSON
+    required: true
+  baseline-path:
+    description: Path to optional JSON with allowed counts per severity
+    default: ''
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        REPORT_PATH: ${{ inputs.report-path }}
+        BASELINE_PATH: ${{ inputs.baseline-path }}
+      run: node "$GITHUB_ACTION_PATH/check.mjs" "$REPORT_PATH" "$BASELINE_PATH"

@@ -50,3 +50,11 @@ git commit -qm 'Add private fixture'
 git rm -q private.txt
 git commit -qm 'Remove private fixture'
 if bash "$root/scripts/public-safety.sh"; then exit 1; fi
+
+check="$root/actions/dependency-audit/check.mjs"
+printf '%s\n' '{"metadata":{"vulnerabilities":{"low":1}}}' > audit.json
+printf '%s\n' '{"vulnerabilities":{"low":1}}' > baseline.json
+node "$check" audit.json baseline.json
+if node "$check" audit.json; then exit 1; fi
+printf '%s\n' '{"error":{"code":"UNAVAILABLE"}}' > audit.json
+if node "$check" audit.json baseline.json; then exit 1; fi
