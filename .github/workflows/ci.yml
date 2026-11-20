@@ -19,6 +19,7 @@ jobs:
       - run: bash actions/secret-scan/install.sh
       - run: bash tests/self-test.sh
       - run: bash tests/deploy-lock.sh
+      - run: node --test tests/merge-gate.test.mjs
       - uses: ./actions/secret-scan
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
         with:

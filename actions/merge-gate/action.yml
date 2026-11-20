@@ -1,0 +1,13 @@
+name: Evaluate merge evidence
+description: Evaluate trusted workflow, job and deployment-lock evidence for a pull request
+inputs:
+  evidence-path:
+    description: Path to the trusted evidence snapshot
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        EVIDENCE_PATH: ${{ inputs.evidence-path }}
+      run: node "$GITHUB_ACTION_PATH/evaluate.mjs"
