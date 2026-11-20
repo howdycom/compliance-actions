@@ -73,7 +73,8 @@ jobs:
           if-no-files-found: error
   merge-integration:
     needs: merge-fixture
-    permissions: {}
+    permissions:
+      contents: read
     uses: ./.github/workflows/merge-gate.yml
     with:
       artifact: synthetic-merge-evidence

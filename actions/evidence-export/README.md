@@ -11,4 +11,4 @@ Supports SOC 2 CC7.1 and CC8.1 by archiving vetted evidence in Cloud Storage. Th
 | allow-missing-artifact | false | Permit export to skip when artifact download fails. |
 | directory | Required for composite | Directory containing vetted files. |
 
-There are no outputs. The reusable workflow needs `id-token: write` plus the `workload-identity-provider` and `service-account` workflow secrets. The composite expects a configured Cloud SDK. Grant the cloud identity create access only to the intended bucket or prefix. Exports use a month and run-attempt/commit suffix and reject overwriting existing objects. The upload command’s output is withheld from workflow logs.
+There are no outputs. The reusable workflow needs `contents: read` for private action source and `id-token: write` plus the `workload-identity-provider` and `service-account` workflow secrets. The composite expects a configured Cloud SDK. Grant the cloud identity create access only to the intended bucket or prefix. Exports use a month and run-attempt/commit suffix and reject overwriting existing objects. The upload command’s output is withheld from workflow logs.
