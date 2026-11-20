@@ -1,0 +1,21 @@
+name: Evaluate advisory exceptions
+description: Apply caller-owned advisory exceptions to npm production and full audit reports
+inputs:
+  production-report:
+    description: Path to npm audit JSON for production dependencies
+    required: true
+  full-report:
+    description: Path to npm audit JSON for all dependencies
+    required: true
+  exceptions-path:
+    description: Path to approved exceptions JSON
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        PRODUCTION_REPORT: ${{ inputs.production-report }}
+        FULL_REPORT: ${{ inputs.full-report }}
+        EXCEPTIONS_PATH: ${{ inputs.exceptions-path }}
+      run: node "$GITHUB_ACTION_PATH/check.mts"
