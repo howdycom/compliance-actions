@@ -1,0 +1,67 @@
+name: SOC 2 gate
+on:
+  workflow_call:
+    inputs:
+      iac-guard:
+        type: boolean
+        default: false
+      secret-scan:
+        type: boolean
+        default: false
+      base-sha:
+        type: string
+        default: ""
+      allowed-paths:
+        type: string
+        default: ""
+      scan-mode:
+        type: string
+        default: "history"
+      config-path:
+        type: string
+        default: ""
+      ignore-path:
+        type: string
+        default: ""
+      allow-inline:
+        type: string
+        default: "false"
+permissions: {}
+jobs:
+  iac-guard:
+    if: inputs.iac-guard
+    permissions:
+      contents: read
+    uses: ./.github/workflows/iac-guard.yml
+    with:
+      base-sha: ${{ inputs.base-sha }}
+      allowed-paths: ${{ inputs.allowed-paths }}
+  secret-scan:
+    if: inputs.secret-scan
+    permissions:
+      contents: read
+    uses: ./.github/workflows/secret-scan.yml
+    with:
+      scan-mode: ${{ inputs.scan-mode }}
+      base-sha: ${{ inputs.base-sha }}
+      config-path: ${{ inputs.config-path }}
+      ignore-path: ${{ inputs.ignore-path }}
+      allow-inline: ${{ inputs.allow-inline }}
+  aggregate:
+    name: Aggregate enabled controls
+    permissions: {}
+    runs-on: ubuntu-latest
+    needs: [iac-guard, secret-scan]
+    if: always()
+    env:
+      IAC_ENABLED: ${{ inputs.iac-guard }}
+      IAC_RESULT: ${{ needs.iac-guard.result }}
+      SECRETS_ENABLED: ${{ inputs.secret-scan }}
+      SECRETS_RESULT: ${{ needs.secret-scan.result }}
+    steps:
+      - name: Require success from every enabled control
+        shell: bash
+        run: |
+          [[ "$IAC_ENABLED" == true || "$SECRETS_ENABLED" == true ]]
+          [[ "$IAC_ENABLED" == false || "$IAC_RESULT" == success ]]
+          [[ "$SECRETS_ENABLED" == false || "$SECRETS_RESULT" == success ]]

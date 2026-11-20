@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+fixture=$(mktemp -d)
+trap 'rm -rf "$fixture"' EXIT
+cd "$fixture"
+git init -q
+git config user.name 'Test Contributor'
+git config user.email test
+git commit --allow-empty -qm baseline
+base=$(git rev-parse HEAD)
+check="$root/actions/iac-guard/check.sh"
+bash "$check"
+touch state.tfstate
+git add state.tfstate
+git commit -qm add
+if bash "$check"; then exit 1; fi
+ALLOWED_PATHS=state.tfstate bash "$check"
+git rm -q state.tfstate
+git commit -qm delete
+bash "$check"
+if BASE_SHA="$base" bash "$check"; then exit 1; fi
+ALLOWED_PATHS=state.tfstate BASE_SHA="$base" bash "$check"
+if BASE_SHA=invalid bash "$check"; then exit 1; fi
+
+export GITHUB_ACTION_PATH="$root/actions/secret-scan"
+scan="$GITHUB_ACTION_PATH/scan.sh"
+bash "$scan"
+cat > "$fixture/fixture.toml" <<'TOML'
+[[rules]]
+id = "fixture"
+description = "Synthetic scanner fixture"
+regex = '''fixture_[0-9]{6}'''
+TOML
+printf '%s%s\n' fixture_ 123456 > value.txt
+git add value.txt
+git commit -qm 'Add scanner fixture'
+if CONFIG_PATH=fixture.toml bash "$scan"; then exit 1; fi
+git rm -q value.txt
+git commit -qm 'Remove scanner fixture'
+if CONFIG_PATH=fixture.toml SCAN_MODE=range BASE_SHA="$base" bash "$scan"; then exit 1; fi
+if CONFIG_PATH=missing bash "$scan"; then exit 1; fi
+
+bash "$root/scripts/public-safety.sh"
+brand='how'
+brand+='dy'
+printf '%s\n' "$brand" > private.txt
+git add private.txt
+git commit -qm 'Add private fixture'
+git rm -q private.txt
+git commit -qm 'Remove private fixture'
+if bash "$root/scripts/public-safety.sh"; then exit 1; fi

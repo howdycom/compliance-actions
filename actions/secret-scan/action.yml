@@ -1,0 +1,31 @@
+name: Secret scan
+description: Secret scan in a caller checkout
+inputs:
+  scan-mode:
+    description: Scan history or range
+    default: "history"
+  base-sha:
+    description: Base commit for range mode
+    default: ""
+  config-path:
+    description: Caller scanner configuration
+    default: ""
+  ignore-path:
+    description: Caller fingerprint file
+    default: ""
+  allow-inline:
+    description: Honor inline exceptions when true
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: bash "$GITHUB_ACTION_PATH/install.sh"
+    - shell: bash
+      run: bash "$GITHUB_ACTION_PATH/scan.sh"
+      env:
+        SCAN_MODE: ${{ inputs.scan-mode }}
+        BASE_SHA: ${{ inputs.base-sha }}
+        CONFIG_PATH: ${{ inputs.config-path }}
+        IGNORE_PATH: ${{ inputs.ignore-path }}
+        ALLOW_INLINE: ${{ inputs.allow-inline }}

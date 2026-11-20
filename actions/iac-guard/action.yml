@@ -1,0 +1,17 @@
+name: Terraform artifact guard
+description: Terraform artifact guard in a caller checkout
+inputs:
+  base-sha:
+    description: Base commit used for historical checks
+    default: ""
+  allowed-paths:
+    description: Newline-delimited exact repository-relative paths
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: bash "$GITHUB_ACTION_PATH/check.sh"
+      env:
+        BASE_SHA: ${{ inputs.base-sha }}
+        ALLOWED_PATHS: ${{ inputs.allowed-paths }}

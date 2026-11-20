@@ -1,0 +1,14 @@
+name: Compliance
+on:
+  pull_request:
+permissions: {}
+jobs:
+  controls:
+    permissions:
+      contents: read
+    uses: OWNER/REPOSITORY/.github/workflows/soc2-gate.yml@FULL_COMMIT_SHA
+    with:
+      iac-guard: true
+      base-sha: ${{ github.event.pull_request.base.sha }}
+      secret-scan: true
+      scan-mode: range

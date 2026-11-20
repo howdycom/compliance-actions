@@ -1,0 +1,29 @@
+name: Terraform artifact guard
+on:
+  workflow_call:
+    inputs:
+      base-sha:
+        description: Base commit used for historical checks
+        type: string
+        default: ""
+      allowed-paths:
+        description: Newline-delimited exact repository-relative paths
+        type: string
+        default: ""
+permissions: {}
+jobs:
+  check:
+    name: Terraform artifact guard
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: $/actions/iac-guard
+        with:
+          base-sha: ${{ inputs.base-sha }}
+          allowed-paths: ${{ inputs.allowed-paths }}
