@@ -1,0 +1,26 @@
+{
+  "number": 7,
+  "head": "head",
+  "base": "base",
+  "current": {
+    "number": 7,
+    "head": { "sha": "head" },
+    "base": { "sha": "base" }
+  },
+  "requirements": {
+    ".github/workflows/example.yml": { "event": "pull_request", "jobs": ["test"] }
+  },
+  "runs": [{
+    "path": ".github/workflows/example.yml",
+    "event": "pull_request",
+    "head_sha": "head",
+    "pull_requests": [{ "number": 7, "base": { "sha": "base" } }],
+    "id": 2,
+    "run_attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "jobs": [{ "name": "test", "conclusion": "success" }]
+  }],
+  "statusContext": "release-lock",
+  "statuses": [{ "context": "release-lock", "state": "success" }]
+}

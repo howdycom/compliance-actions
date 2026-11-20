@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -61,7 +61,10 @@ function main() {
     decision = { state: 'error', reason: 'invalid-evidence' };
   }
   console.log(`Merge gate decision: ${decision.reason}`);
-  return decision.state === 'success' ? 0 : 1;
+  if (process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `state=${decision.state}\nreason=${decision.reason}\n`);
+  }
+  return decision.state === 'success' || process.env.ENFORCE === 'false' ? 0 : 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

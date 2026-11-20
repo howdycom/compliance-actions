@@ -1,0 +1,36 @@
+name: Evaluate merge evidence
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        description: Current-workflow artifact from a trusted evidence collector
+        type: string
+        required: true
+      enforce:
+        description: Require a successful decision
+        type: boolean
+        default: true
+    outputs:
+      state:
+        value: ${{ jobs.evaluate.outputs.state }}
+      reason:
+        value: ${{ jobs.evaluate.outputs.reason }}
+permissions: {}
+jobs:
+  evaluate:
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      state: ${{ steps.gate.outputs.state }}
+      reason: ${{ steps.gate.outputs.reason }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ inputs.artifact }}
+          path: ${{ runner.temp }}/merge-gate
+      - id: gate
+        uses: $/actions/merge-gate
+        with:
+          evidence-path: ${{ runner.temp }}/merge-gate/evidence.json
+          enforce: ${{ inputs.enforce }}

@@ -55,3 +55,25 @@ jobs:
       directories: tests/fixtures/terraform
       dependency-audit: true
       dependency-directory: tests/fixtures/npm
+  merge-fixture:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: cp tests/fixtures/merge-evidence.json "$RUNNER_TEMP/evidence.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: synthetic-merge-evidence
+          path: ${{ runner.temp }}/evidence.json
+          retention-days: 1
+          if-no-files-found: error
+  merge-integration:
+    needs: merge-fixture
+    permissions: {}
+    uses: ./.github/workflows/merge-gate.yml
+    with:
+      artifact: synthetic-merge-evidence
