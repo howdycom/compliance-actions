@@ -1,0 +1,55 @@
+name: Export evidence
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        type: string
+        required: true
+      trusted-ref:
+        type: string
+        required: true
+      bucket:
+        type: string
+        required: true
+      prefix:
+        type: string
+        required: true
+      allow-missing-artifact:
+        type: boolean
+        default: false
+    secrets:
+      workload-identity-provider:
+        required: true
+      service-account:
+        required: true
+permissions: {}
+jobs:
+  export:
+    if: >-
+      github.ref == inputs.trusted-ref && startsWith(github.ref, 'refs/heads/') &&
+      (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    permissions:
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - id: evidence
+        continue-on-error: ${{ inputs.allow-missing-artifact }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ inputs.artifact }}
+          path: ${{ runner.temp }}/evidence-export
+      - if: steps.evidence.outcome == 'success'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: ${{ secrets.workload-identity-provider }}
+          service_account: ${{ secrets.service-account }}
+      - if: steps.evidence.outcome == 'success'
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db
+      - if: steps.evidence.outcome == 'success'
+        uses: $/actions/evidence-export
+        with:
+          directory: ${{ runner.temp }}/evidence-export
+          trusted-ref: ${{ inputs.trusted-ref }}
+          bucket: ${{ inputs.bucket }}
+          prefix: ${{ inputs.prefix }}

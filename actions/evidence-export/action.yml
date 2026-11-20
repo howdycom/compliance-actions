@@ -1,0 +1,25 @@
+name: Export evidence
+description: Copy a vetted evidence directory into a new per-attempt Cloud Storage prefix
+inputs:
+  directory:
+    description: Directory containing vetted evidence
+    required: true
+  trusted-ref:
+    description: Full branch ref authorized to export evidence
+    required: true
+  bucket:
+    description: Cloud Storage bucket name
+    required: true
+  prefix:
+    description: Prefix under which to group exports
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        EVIDENCE_DIR: ${{ inputs.directory }}
+        TRUSTED_REF: ${{ inputs.trusted-ref }}
+        BUCKET: ${{ inputs.bucket }}
+        PREFIX: ${{ inputs.prefix }}
+      run: bash "$GITHUB_ACTION_PATH/export.sh"

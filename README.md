@@ -10,6 +10,7 @@ Reusable GitHub Actions for preventive controls that support SOC 2.
 | [Runtime identity validation](actions/runtime-identity/README.md) | CC6.1, CC8.1 |
 | [Deployment lock reader](actions/deploy-lock/README.md) | CC8.1 |
 | [Merge evidence evaluation](actions/merge-gate/README.md) | CC8.1 |
+| [Evidence export](actions/evidence-export/README.md) | CC7.1, CC8.1 |
 | [Secret scanning](actions/secret-scan/README.md) | CC6.1, CC7.1 |
 
 Copy the [example caller](examples/compliance.yml) into your workflows and replace the repository and full commit SHA placeholders. Inputs are declared in the called workflows. Set branch and event filters in the caller. Review the [migration guide](MIGRATION.md) before making a check required.
