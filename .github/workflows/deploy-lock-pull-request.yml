@@ -1,0 +1,36 @@
+name: Pull request deployment lock
+on:
+  workflow_call:
+    inputs:
+      source-branch:
+        type: string
+        required: true
+      target-branch:
+        type: string
+        required: true
+    outputs:
+      locked:
+        description: True when a matching pull request is open
+        value: ${{ jobs.read.outputs.locked }}
+      pull-number:
+        description: Matching pull request number, or an empty string
+        value: ${{ jobs.read.outputs.pull-number }}
+permissions: {}
+jobs:
+  read:
+    name: Read deployment pull request
+    permissions:
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      locked: ${{ steps.lock.outputs.locked }}
+      pull-number: ${{ steps.lock.outputs.pull-number }}
+    steps:
+      - id: lock
+        uses: $/actions/deploy-lock/pull-request
+        with:
+          source-branch: ${{ inputs.source-branch }}
+          target-branch: ${{ inputs.target-branch }}
+          token: ${{ github.token }}

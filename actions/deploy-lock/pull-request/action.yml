@@ -1,0 +1,29 @@
+name: Read pull request deployment lock
+description: Resolve the deployment lock based on an open pull request between two caller branches
+inputs:
+  source-branch:
+    description: Head branch of the deployment pull request
+    required: true
+  target-branch:
+    description: Base branch of the deployment pull request
+    required: true
+  token:
+    description: GitHub token with pull request read access
+    required: true
+outputs:
+  locked:
+    description: True when a matching pull request is open
+    value: ${{ steps.read.outputs.locked }}
+  pull-number:
+    description: Matching pull request number, or an empty string
+    value: ${{ steps.read.outputs.pull-number }}
+runs:
+  using: composite
+  steps:
+    - id: read
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        SOURCE_BRANCH: ${{ inputs.source-branch }}
+        TARGET_BRANCH: ${{ inputs.target-branch }}
+      run: bash "$GITHUB_ACTION_PATH/read.sh"

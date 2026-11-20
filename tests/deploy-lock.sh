@@ -45,3 +45,22 @@ GITHUB_EVENT_NAME=push BEFORE_SHA="$OLD_SHA" run
 grep -Fxq "source-sha=$OLD_SHA" "$GITHUB_OUTPUT"
 if OLD_STATE=error run; then exit 1; fi
 if API_ERROR=true run; then exit 1; fi
+
+export TARGET_BRANCH=production
+cat > "$fixture/gh" <<'GH'
+#!/usr/bin/env bash
+[[ $* == "pr list --repo sample/project --base production --head release --state open --limit 1 --json number --jq .[0].number" ]] || exit 1
+[[ ${API_ERROR:-false} == false ]] || exit 1
+printf '%s\n' "${PULL_NUMBER-null}"
+GH
+pr_lock="$root/actions/deploy-lock/pull-request/read.sh"
+: > "$GITHUB_OUTPUT"
+bash "$pr_lock"
+grep -Fxq 'locked=false' "$GITHUB_OUTPUT"
+: > "$GITHUB_OUTPUT"
+PULL_NUMBER=42 bash "$pr_lock"
+grep -Fxq 'locked=true' "$GITHUB_OUTPUT"
+grep -Fxq 'pull-number=42' "$GITHUB_OUTPUT"
+if PULL_NUMBER=unknown bash "$pr_lock"; then exit 1; fi
+if SOURCE_BRANCH='invalid ref' bash "$pr_lock"; then exit 1; fi
+if API_ERROR=true bash "$pr_lock"; then exit 1; fi

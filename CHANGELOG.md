@@ -14,3 +14,4 @@
 - Support caller-owned supply-chain rules for action inputs and prohibited references.
 - Add advisory-level npm audit evaluation with caller-owned expiring approvals.
 - Add Python lockfile and container image audit evaluators.
+- Add a deploy-lock reader for open release pull requests.
