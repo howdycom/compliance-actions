@@ -1,0 +1,25 @@
+name: Run dependency audit
+description: Run a lockfile audit and apply a caller-owned severity baseline
+inputs:
+  package-manager:
+    description: npm or pnpm
+    required: true
+  directory:
+    description: Directory containing the lockfile
+    default: '.'
+  scope:
+    description: production or all dependencies
+    default: production
+  baseline-path:
+    description: Optional baseline path relative to the lockfile directory
+    default: ''
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        PACKAGE_MANAGER: ${{ inputs.package-manager }}
+        AUDIT_DIRECTORY: ${{ inputs.directory }}
+        SCOPE: ${{ inputs.scope }}
+        BASELINE_PATH: ${{ inputs.baseline-path }}
+      run: bash "$GITHUB_ACTION_PATH/audit.sh"

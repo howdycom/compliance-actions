@@ -2,6 +2,19 @@ name: SOC 2 gate
 on:
   workflow_call:
     inputs:
+      dependency-audit:
+        type: boolean
+        default: false
+      dependency-package-manager:
+        type: string
+        default: npm
+      dependency-pnpm-version:
+        type: string
+      dependency-directory:
+        type: string
+        default: '.'
+      dependency-baseline-path:
+        type: string
       runtime-identity:
         type: boolean
         default: false
@@ -70,13 +83,25 @@ jobs:
     with:
       terraform-version: ${{ inputs.terraform-version }}
       directories: ${{ inputs.directories }}
+  dependency-audit:
+    if: inputs.dependency-audit
+    permissions:
+      contents: read
+    uses: ./.github/workflows/dependency-audit.yml
+    with:
+      package-manager: ${{ inputs.dependency-package-manager }}
+      pnpm-version: ${{ inputs.dependency-pnpm-version }}
+      directory: ${{ inputs.dependency-directory }}
+      baseline-path: ${{ inputs.dependency-baseline-path }}
   aggregate:
     name: Aggregate enabled controls
     permissions: {}
     runs-on: ubuntu-latest
-    needs: [iac-guard, secret-scan, supply-chain, runtime-identity]
+    needs: [iac-guard, secret-scan, supply-chain, runtime-identity, dependency-audit]
     if: always()
     env:
+      DEPENDENCY_ENABLED: ${{ inputs.dependency-audit }}
+      DEPENDENCY_RESULT: ${{ needs.dependency-audit.result }}
       IDENTITY_ENABLED: ${{ inputs.runtime-identity }}
       IDENTITY_RESULT: ${{ needs.runtime-identity.result }}
       SUPPLY_ENABLED: ${{ inputs.supply-chain }}
@@ -89,8 +114,9 @@ jobs:
       - name: Require success from every enabled control
         shell: bash
         run: |
-          [[ "$IAC_ENABLED" == true || "$SECRETS_ENABLED" == true || "$SUPPLY_ENABLED" == true || "$IDENTITY_ENABLED" == true ]]
+          [[ "$IAC_ENABLED" == true || "$SECRETS_ENABLED" == true || "$SUPPLY_ENABLED" == true || "$IDENTITY_ENABLED" == true || "$DEPENDENCY_ENABLED" == true ]]
           [[ "$IAC_ENABLED" == false || "$IAC_RESULT" == success ]]
           [[ "$SECRETS_ENABLED" == false || "$SECRETS_RESULT" == success ]]
           [[ "$SUPPLY_ENABLED" == false || "$SUPPLY_RESULT" == success ]]
           [[ "$IDENTITY_ENABLED" == false || "$IDENTITY_RESULT" == success ]]
+          [[ "$DEPENDENCY_ENABLED" == false || "$DEPENDENCY_RESULT" == success ]]

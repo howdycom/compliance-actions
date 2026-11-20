@@ -1,0 +1,53 @@
+name: Dependency audit
+on:
+  workflow_call:
+    inputs:
+      package-manager:
+        type: string
+        default: npm
+      pnpm-version:
+        type: string
+      node-version:
+        type: string
+        default: '24'
+      directory:
+        type: string
+        default: '.'
+      scope:
+        type: string
+        default: production
+      baseline-path:
+        type: string
+permissions: {}
+jobs:
+  audit:
+    name: Compare dependency advisories
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: ${{ inputs.node-version }}
+          package-manager-cache: false
+      - if: inputs.package-manager == 'pnpm'
+        shell: bash
+        env:
+          PNPM_VERSION: ${{ inputs.pnpm-version }}
+        run: '[[ "$PNPM_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+      - if: inputs.package-manager == 'pnpm'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: ${{ inputs.pnpm-version }}
+          standalone: true
+          run_install: false
+      - uses: $/actions/dependency-audit/run
+        with:
+          package-manager: ${{ inputs.package-manager }}
+          directory: ${{ inputs.directory }}
+          scope: ${{ inputs.scope }}
+          baseline-path: ${{ inputs.baseline-path }}

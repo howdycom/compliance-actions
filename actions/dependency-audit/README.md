@@ -8,3 +8,5 @@ Supports SOC 2 CC7.1 by comparing dependency advisories to allowed counts. Requi
 | baseline-path | Empty | Optional JSON severity map or object with a `vulnerabilities` severity map. Missing severity limits default to zero. |
 
 Exit status is the result. No outputs, credentials or permissions are needed by the composite. The caller controls registry access, dependency scope, evidence handling and alerts.
+
+The reusable workflow can run the audit itself. It supports `package-manager` (npm or pnpm), `pnpm-version` (exact version for pnpm), `node-version` (default 24), `directory` (default repository root), `scope` (production or all), and `baseline-path` relative to the lockfile directory. It needs `contents: read` for checkout. The runner composite expects Node and the configured package manager to be available. Raw audit output is deleted and omitted from logs. Select the registry appropriate for your dependencies before relying on the result.
