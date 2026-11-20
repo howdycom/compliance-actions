@@ -8,3 +8,4 @@
 - Add immutable workflow and action reference validation.
 - Add Terraform runtime identity contract test orchestration.
 - Add read-only deployment lock resolution from commit status history.
+- Add revision-bound merge evidence evaluation.
