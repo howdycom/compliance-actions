@@ -17,6 +17,9 @@ inputs:
   working-directory:
     description: Folder with the lockfile.
     default: .
+  count-by:
+    description: auto (per package for npm, per advisory for pnpm, honours exceptions) or summary (the report's metadata.vulnerabilities totals, ignores exceptions). Must match how the baseline floors were counted.
+    default: auto
   report-file:
     description: Read an existing audit JSON instead of running the audit.
     default: ''

@@ -68,14 +68,21 @@ function advisoryId(via) {
  *
  * @param {any} report
  * @param {Map<string, string>} allow
+ * @param {'auto' | 'summary'} [countBy] `summary` uses the report's own
+ *   metadata.vulnerabilities totals (per finding path), ignoring exceptions
  * @returns {{ counts: Counts, allowed: string[] }}
  */
-export function countFindings(report, allow) {
+export function countFindings(report, allow, countBy = 'auto') {
   if (!report || typeof report !== 'object') throw new Error('Audit output is not a JSON object.')
   if (report.error) throw new Error(`Audit failed: ${neutralize(report.error.summary ?? report.error.code ?? 'unknown error')}`)
   /** @type {Counts} */
   const counts = Object.fromEntries(SEVERITIES.map((severity) => [severity, 0]))
   const allowed = []
+  if (countBy === 'summary') {
+    if (!report.metadata?.vulnerabilities) throw new Error('Audit output has no metadata.vulnerabilities totals.')
+    for (const severity of SEVERITIES) counts[severity] = Number(report.metadata.vulnerabilities[severity] ?? 0)
+    return { counts, allowed }
+  }
   if (report.vulnerabilities && typeof report.vulnerabilities === 'object' && !('critical' in report.vulnerabilities)) {
     const map = report.vulnerabilities
     /** @param {string} name @param {Set<string>} seen @returns {Set<string>} */
@@ -160,7 +167,10 @@ export function run(env, deps = {}) {
     } catch {
       throw new Error('Audit did not return JSON.')
     }
-    const { counts, allowed } = countFindings(report, baseline.allow)
+    const countBy = input(env, 'count-by', 'auto')
+    if (countBy !== 'auto' && countBy !== 'summary') throw new Error('Input "count-by" must be auto or summary.')
+    if (countBy === 'summary' && baseline.allow.size) log('::warning::count-by: summary ignores "allow" exceptions.')
+    const { counts, allowed } = countFindings(report, baseline.allow, countBy)
     const regressed = regressions(counts, baseline.floors)
 
     const lines = ['| Severity | Found | Floor | |', '| --- | ---: | ---: | --- |']

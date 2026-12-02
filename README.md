@@ -132,7 +132,10 @@ A finding is skipped only when every advisory behind it has an unexpired
 `allow` entry; expired entries count again. For several packages, put floors
 under `"packages": { "<name>": { ... } }` and set `baseline-key`. Inputs:
 `baseline-file`, `baseline-key`, `package-manager`, `scope` (`prod` or `all`),
-`working-directory`, `report-file`, `evidence-directory`. Outputs `regressed`
+`working-directory`, `count-by`, `report-file`, `evidence-directory`.
+`count-by: auto` counts per package (npm) or per advisory (pnpm) and honours
+`allow`; `count-by: summary` uses the report's `metadata.vulnerabilities`
+totals and ignores `allow`. Use the unit your floors were recorded in. Outputs `regressed`
 and `counts`.
 
 ## docs-check
