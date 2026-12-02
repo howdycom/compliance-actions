@@ -10,8 +10,10 @@ import { join, relative } from 'node:path'
 import { errorMessage, input, listInput, neutralize, writeOutputs } from '../lib/action.mjs'
 import { selected } from '../lib/glob.mjs'
 
-const USES = /^\s*(?:-\s*)?uses:\s*(["']?)([^"'\s#]+)\1/
-const PINNED_REF = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+@[0-9a-f]{40}$/
+const USES = /^\s*(?:-\s*)?uses:\s*(["']?)([^"'\s#,}]+)\1/
+const INLINE_USES = /[{,]\s*uses:\s*(["']?)([^"'\s#,}]+)\1/g
+const BLOCK_SCALAR = /^(\s*)(?:-\s*)?[A-Za-z0-9_-]+:\s*[|>][-+0-9]*\s*(?:#.*)?$/
+const PINNED_REF = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+@[0-9a-fA-F]{40}$/
 const PINNED_IMAGE = /^docker:\/\/[^@\s]+@sha256:[0-9a-f]{64}$/
 const YAML = /\.ya?ml$/
 
@@ -21,7 +23,8 @@ const YAML = /\.ya?ml$/
  * @returns {boolean}
  */
 export function isPinned(reference, allow = []) {
-  if (reference.startsWith('./')) return true
+  // Same repository: ./ and ../ paths, and $/ (the running commit).
+  if (reference.startsWith('./') || reference.startsWith('../') || reference.startsWith('$/')) return true
   if (PINNED_IMAGE.test(reference)) return true
   if (PINNED_REF.test(reference)) return true
   if (reference.startsWith('docker://')) return false
@@ -36,9 +39,25 @@ export function isPinned(reference, allow = []) {
  */
 export function unpinned(text, allow = []) {
   const found = []
+  /** @type {number | null} indent of a block scalar (run: |) whose body is being skipped */
+  let blockIndent = null
   text.split(/\r?\n/).forEach((line, index) => {
+    const indent = line.length - line.trimStart().length
+    if (blockIndent !== null) {
+      if (line.trim() === '' || indent > blockIndent) return
+      blockIndent = null
+    }
+    const block = BLOCK_SCALAR.exec(line)
+    if (block) {
+      // Column of the key, so a "- run: |" list item's body is skipped too.
+      blockIndent = line.indexOf(line.trimStart().replace(/^-\s*/, ''))
+      return
+    }
+    const references = []
     const match = USES.exec(line)
-    if (match && !isPinned(match[2], allow)) found.push({ line: index + 1, reference: match[2] })
+    if (match) references.push(match[2])
+    for (const inline of line.matchAll(INLINE_USES)) references.push(inline[2])
+    for (const reference of references) if (!isPinned(reference, allow)) found.push({ line: index + 1, reference })
   })
   return found
 }

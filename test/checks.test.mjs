@@ -65,6 +65,29 @@ describe('action pin check', () => {
     assert.equal(pins.isPinned('docker://alpine:3'), false)
     assert.equal(pins.isPinned('actions/checkout@v4'), false)
     assert.equal(pins.isPinned('my-org/tool@main', ['my-org/*']), true)
+    assert.equal(pins.isPinned('$/.github/actions/notify'), true)
+    assert.equal(pins.isPinned('../shared'), true)
+    assert.equal(pins.isPinned(`a/b@${'A'.repeat(40)}`), true)
+  })
+
+  it('skips run blocks and reads inline uses', () => {
+    const text = [
+      'steps:',
+      '  - run: |',
+      '      echo "uses: fake/ref@v1"',
+      '',
+      '      uses: also/fake@v2',
+      '  - { name: x, uses: inline/bad@v3 }',
+      `  - { uses: inline/good@${SHA} }`,
+      '  - name: y',
+      '    run: >-',
+      '      uses: nope/x@v1',
+      '    uses: real/bad@v4',
+    ].join('\n')
+    assert.deepEqual(pins.unpinned(text), [
+      { line: 6, reference: 'inline/bad@v3' },
+      { line: 11, reference: 'real/bad@v4' },
+    ])
   })
 
   it('reports unpinned uses with file and line', () => {

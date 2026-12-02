@@ -97,7 +97,7 @@ does not associate fork runs with the pull request.
 ## action-pin-check
 
 Scans `.github/workflows`, `.github/actions` and a root `action.yml`. Local
-`./` references are allowed. Inputs: `paths`, `include-root-action`, `allow`
+`./`, `../` and `$/` (same repository) references are allowed, `run:` block bodies are skipped, and inline `{ uses: ... }` steps are checked. Inputs: `paths`, `include-root-action`, `allow`
 (owner/repo patterns allowed to float, for example your own org).
 
 ## secret-scan
