@@ -1,0 +1,16 @@
+name: Terraform artifact guard
+description: Fails when Terraform state, plans, crash logs or variable files are committed, including ones added and later deleted in a pull request.
+author: howdycom
+inputs:
+  allow:
+    description: Exact repository paths that are deliberately tracked (for example a non-secret terraform.tfvars).
+    default: ''
+  extra-patterns:
+    description: More path patterns to reject.
+    default: ''
+outputs:
+  found:
+    description: Number of forbidden paths.
+runs:
+  using: node24
+  main: index.mjs

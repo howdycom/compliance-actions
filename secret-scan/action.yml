@@ -1,0 +1,88 @@
+name: Secret scan
+description: Scans the checked-out files and the new commits with a checksum-pinned Gitleaks binary.
+author: howdycom
+inputs:
+  config:
+    description: Gitleaks config file. Empty uses Gitleaks' defaults.
+    default: ''
+  base-ref:
+    description: Branch to compare against for workflow_dispatch and schedule runs.
+    default: ${{ github.event.repository.default_branch }}
+  scan-files:
+    description: Scan the working tree.
+    default: 'true'
+  scan-history:
+    description: Scan the commits this event introduces. Needs actions/checkout with fetch-depth 0.
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - name: Install Gitleaks
+      shell: bash
+      env:
+        GITLEAKS_VERSION: 8.30.1
+        SHA256_X64: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        SHA256_ARM64: e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
+      run: |
+        set -euo pipefail
+        case "$RUNNER_OS/$RUNNER_ARCH" in
+          Linux/X64) arch=x64; sum="$SHA256_X64" ;;
+          Linux/ARM64) arch=arm64; sum="$SHA256_ARM64" ;;
+          *) echo "::error::Secret scan supports Linux x64 and arm64 runners only."; exit 1 ;;
+        esac
+        dir="$RUNNER_TEMP/gitleaks"
+        mkdir -p "$dir"
+        archive="$dir/gitleaks.tar.gz"
+        curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_${arch}.tar.gz" -o "$archive"
+        # The digest is pinned here, not read from the release, so a replaced
+        # release asset cannot pass.
+        echo "${sum}  ${archive}" | sha256sum -c -
+        tar -xzf "$archive" -C "$dir" gitleaks
+        echo "$dir" >> "$GITHUB_PATH"
+        "$dir/gitleaks" version
+
+    - name: Scan checked-out files
+      if: inputs.scan-files == 'true'
+      shell: bash
+      env:
+        CONFIG: ${{ inputs.config }}
+      run: |
+        set -euo pipefail
+        args=(dir --redact --verbose)
+        if [ -n "$CONFIG" ]; then args+=(--config "$CONFIG"); fi
+        gitleaks "${args[@]}" .
+
+    - name: Scan new commits
+      if: inputs.scan-history == 'true'
+      shell: bash
+      env:
+        CONFIG: ${{ inputs.config }}
+        EVENT_NAME: ${{ github.event_name }}
+        PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        PUSH_BEFORE_SHA: ${{ github.event.before }}
+        BASE_REF: ${{ inputs.base-ref }}
+      run: |
+        set -euo pipefail
+        if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+          echo "::error::History scan needs actions/checkout with fetch-depth: 0."
+          exit 1
+        fi
+        case "$EVENT_NAME" in
+          pull_request|pull_request_target)
+            range="${PR_BASE_SHA}..HEAD" ;;
+          push)
+            if [ -z "$PUSH_BEFORE_SHA" ] || printf '%s' "$PUSH_BEFORE_SHA" | grep -Eq '^0+$'; then
+              # A new branch has no "before" commit; fail closed rather than
+              # skip commits that added and then removed a secret.
+              echo "::error::Push has no previous commit to compare against."
+              exit 1
+            fi
+            range="${PUSH_BEFORE_SHA}..HEAD" ;;
+          *)
+            git fetch --no-tags origin "$BASE_REF"
+            range="$(git merge-base HEAD FETCH_HEAD)..HEAD" ;;
+        esac
+        args=(git --redact --verbose "--log-opts=${range}")
+        if [ -n "$CONFIG" ]; then args+=(--config "$CONFIG"); fi
+        echo "Scanning commits in ${range}"
+        gitleaks "${args[@]}" .

@@ -1,0 +1,24 @@
+name: Evidence manifest
+description: Writes or verifies manifest.json for an evidence folder, with a SHA-256 for every file, the commit, and whether required records are present.
+author: howdycom
+inputs:
+  directory:
+    description: Evidence folder.
+    required: true
+  mode:
+    description: write or verify.
+    default: write
+  required-files:
+    description: Paths (relative to the folder) that must exist.
+    default: ''
+  commit:
+    description: Commit the evidence describes. Defaults to GITHUB_SHA.
+    default: ''
+outputs:
+  complete:
+    description: true when every required record is present (and, in verify mode, every hash matches).
+  files:
+    description: Number of files recorded.
+runs:
+  using: node24
+  main: index.mjs

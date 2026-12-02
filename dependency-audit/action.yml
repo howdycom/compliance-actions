@@ -1,0 +1,33 @@
+name: Dependency audit baseline
+description: Runs npm or pnpm audit and fails when any severity rises above the checked-in baseline. Named exceptions expire.
+author: howdycom
+inputs:
+  baseline-file:
+    description: JSON baseline with severity floors and optional expiring exceptions.
+    required: true
+  baseline-key:
+    description: Use packages.<key> floors from the baseline, for repositories with several packages.
+    default: ''
+  package-manager:
+    description: npm or pnpm. Install it first; dependencies themselves need not be installed.
+    default: npm
+  scope:
+    description: prod (production dependencies only) or all.
+    default: prod
+  working-directory:
+    description: Folder with the lockfile.
+    default: .
+  report-file:
+    description: Read an existing audit JSON instead of running the audit.
+    default: ''
+  evidence-directory:
+    description: Also write audit.json and report.md here.
+    default: ''
+outputs:
+  regressed:
+    description: Comma-separated severities above their floor, empty when none.
+  counts:
+    description: JSON object of counts by severity.
+runs:
+  using: node24
+  main: index.mjs

@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: npm test
+
+  dogfood:
+    name: Self checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Action pins
+        uses: ./action-pin-check
+        with:
+          paths: .github/workflows,merge-gate,action-pin-check,terraform-artifact-guard,docs-check,dependency-audit,secret-scan,evidence-manifest,evidence-publish,failure-alert
+      - name: Secret scan
+        uses: ./secret-scan
+      - name: Terraform artifacts
+        uses: ./terraform-artifact-guard
+      - name: Templates pass the docs check
+        uses: ./docs-check
+        with:
+          directory: templates

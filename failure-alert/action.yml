@@ -1,0 +1,16 @@
+name: Compliance failure alert
+description: Posts a message to a Slack channel, for scheduled controls that failed or were cancelled.
+author: howdycom
+inputs:
+  slack-bot-token:
+    description: Slack bot token with chat:write. Pass it from a secret.
+    required: true
+  channel-id:
+    description: Slack channel ID (for example C0123456789). Keep it in a repository variable.
+    required: true
+  message:
+    description: Message text. Defaults to the workflow name, repository and run link.
+    default: ''
+runs:
+  using: node24
+  main: index.mjs

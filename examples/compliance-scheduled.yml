@@ -1,0 +1,68 @@
+# Copy to .github/workflows/compliance-scheduled.yml. Re-runs the dependency
+# audit weekly (advisories appear without any code change), keeps evidence,
+# and alerts an owner when it fails.
+name: Compliance scheduled
+
+on:
+  schedule:
+    - cron: '0 14 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: howdycom/compliance-actions/dependency-audit@v1 # pin to SHA
+        with:
+          baseline-file: docs/compliance/dependency-audit-baseline.json
+          evidence-directory: evidence
+      - uses: howdycom/compliance-actions/evidence-manifest@v1 # pin to SHA
+        if: always()
+        with:
+          directory: evidence
+          required-files: audit.json,report.md
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dependency-audit-${{ github.run_id }}
+          path: evidence/
+          retention-days: 90
+      - if: failure() || cancelled()
+        uses: howdycom/compliance-actions/failure-alert@v1 # pin to SHA
+        with:
+          slack-bot-token: ${{ secrets.COMPLIANCE_SLACK_BOT_TOKEN }}
+          channel-id: ${{ vars.COMPLIANCE_SLACK_CHANNEL_ID }}
+
+  publish:
+    # Optional: copy the evidence to long-term storage.
+    needs: dependencies
+    if: always() && vars.COMPLIANCE_EVIDENCE_BUCKET != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dependency-audit-${{ github.run_id }}
+          path: evidence
+      - uses: howdycom/compliance-actions/evidence-publish@v1 # pin to SHA
+        with:
+          directory: evidence
+          required-files: audit.json,report.md
+          workload-identity-provider: ${{ vars.COMPLIANCE_WIF_PROVIDER }}
+          service-account: ${{ vars.COMPLIANCE_EVIDENCE_SERVICE_ACCOUNT }}
+          bucket: ${{ vars.COMPLIANCE_EVIDENCE_BUCKET }}
+          prefix: dependency-audit

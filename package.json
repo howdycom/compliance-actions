@@ -1,0 +1,11 @@
+{
+  "name": "compliance-actions",
+  "private": true,
+  "type": "module",
+  "description": "Reusable GitHub Actions for SOC 2 style change-management and supply-chain controls.",
+  "license": "MIT",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=98 --test-coverage-branches=85 --test-coverage-functions=80 --test-coverage-include='src/**' 'test/*.test.mjs'"
+  }
+}

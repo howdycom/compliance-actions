@@ -1,0 +1,24 @@
+{
+  "description": "Workflows, jobs and statuses that must succeed on a pull request's current commit before it can merge. Read from the base branch only.",
+  "required": [
+    {
+      "workflow": ".github/workflows/ci.yml",
+      "jobs": ["Lint", "Unit tests"]
+    },
+    {
+      "workflow": ".github/workflows/secret-scan.yml",
+      "always": true
+    },
+    {
+      "workflow": ".github/workflows/docs.yml",
+      "paths": ["docs/**"]
+    }
+  ],
+  "required-statuses": [],
+  "protected-paths": [
+    ".github/workflows/**",
+    ".github/actions/**",
+    ".github/compliance/**",
+    ".github/CODEOWNERS"
+  ]
+}

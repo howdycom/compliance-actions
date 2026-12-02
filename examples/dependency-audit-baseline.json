@@ -1,0 +1,11 @@
+{
+  "description": "Highest accepted count per severity from the production dependency audit. Lower a floor when you fix something; never raise one without a written exception.",
+  "floors": {
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0,
+    "info": 0
+  },
+  "allow": []
+}

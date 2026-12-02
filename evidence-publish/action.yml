@@ -1,0 +1,69 @@
+name: Evidence publish (GCS)
+description: Verifies an evidence folder's manifest, then copies it to a Google Cloud Storage prefix with workload identity federation. Existing objects are never overwritten.
+author: howdycom
+inputs:
+  directory:
+    description: Evidence folder holding manifest.json.
+    required: true
+  required-files:
+    description: Paths (relative to the folder) that must exist.
+    default: ''
+  workload-identity-provider:
+    description: Full workload identity provider resource name. Keep it in a repository variable or secret.
+    required: true
+  service-account:
+    description: Service account email to impersonate. Keep it in a repository variable or secret.
+    required: true
+  bucket:
+    description: Bucket name, without gs://.
+    required: true
+  prefix:
+    description: Object prefix. The run ID, attempt and commit are appended.
+    required: true
+outputs:
+  destination:
+    description: The gs:// URL the evidence was copied to.
+    value: ${{ steps.copy.outputs.destination }}
+runs:
+  using: composite
+  steps:
+    - name: Verify manifest
+      shell: bash
+      env:
+        INPUT_DIRECTORY: ${{ inputs.directory }}
+        INPUT_MODE: verify
+        INPUT_REQUIRED_FILES: ${{ inputs.required-files }}
+      run: node "$GITHUB_ACTION_PATH/../evidence-manifest/index.mjs"
+
+    - name: Authenticate to Google Cloud
+      uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+      with:
+        workload_identity_provider: ${{ inputs.workload-identity-provider }}
+        service_account: ${{ inputs.service-account }}
+
+    - name: Set up gcloud
+      uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+    - name: Copy evidence
+      id: copy
+      shell: bash
+      env:
+        DIRECTORY: ${{ inputs.directory }}
+        BUCKET: ${{ inputs.bucket }}
+        PREFIX: ${{ inputs.prefix }}
+      run: |
+        set -euo pipefail
+        if ! [[ "$BUCKET" =~ ^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$ ]]; then
+          echo "::error::Invalid bucket name."
+          exit 1
+        fi
+        if [[ "$PREFIX" == /* || "$PREFIX" == *..* ]]; then
+          echo "::error::Invalid prefix."
+          exit 1
+        fi
+        date_path="$(date -u +%Y/%m/%d)"
+        destination="gs://${BUCKET}/${PREFIX%/}/${date_path}/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GITHUB_SHA:0:12}"
+        gcloud storage cp --recursive --no-clobber "${DIRECTORY%/}/*" "${destination}/"
+        gcloud storage ls "${destination}/manifest.json" > /dev/null
+        echo "destination=${destination}" >> "$GITHUB_OUTPUT"
+        echo "Evidence copied to ${destination}"

@@ -1,0 +1,86 @@
+# Copy to .github/workflows/compliance-checks.yml and delete the jobs you do
+# not need. Add this workflow to the merge-gate policy.
+name: Compliance checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compliance-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pins:
+    name: Action pins
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: howdycom/compliance-actions/action-pin-check@v1 # pin to SHA
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: howdycom/compliance-actions/secret-scan@v1 # pin to SHA
+        with:
+          config: .gitleaks.toml # optional
+
+  terraform:
+    name: Terraform artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: howdycom/compliance-actions/terraform-artifact-guard@v1 # pin to SHA
+
+  docs:
+    name: Control docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: howdycom/compliance-actions/docs-check@v1 # pin to SHA
+        with:
+          directory: docs/compliance/controls
+
+  dependencies:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: howdycom/compliance-actions/dependency-audit@v1 # pin to SHA
+        with:
+          baseline-file: docs/compliance/dependency-audit-baseline.json
+          package-manager: npm
+          evidence-directory: dependency-audit
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dependency-audit-${{ github.run_id }}
+          path: dependency-audit/
+          retention-days: 90

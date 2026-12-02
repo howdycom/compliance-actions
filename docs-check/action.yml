@@ -1,0 +1,30 @@
+name: Control docs check
+description: Fails when a control or evidence page lacks the required "**Field:** value" header lines, such as Status and Owner.
+author: howdycom
+inputs:
+  directory:
+    description: Folder of Markdown pages to check.
+    required: true
+  recursive:
+    description: Include subfolders.
+    default: 'false'
+  required-fields:
+    description: Header fields every page needs.
+    default: Status,Owner
+  status-values:
+    description: Allowed starts of the Status value. Empty allows any.
+    default: designed,operating,not started
+  placeholder-values:
+    description: Values that only warn, for example UNASSIGNED.
+    default: UNASSIGNED,TBD
+  ignore:
+    description: Page names (relative to the folder) to skip.
+    default: README.md
+outputs:
+  pages:
+    description: Pages checked.
+  errors:
+    description: Problems found.
+runs:
+  using: node24
+  main: index.mjs

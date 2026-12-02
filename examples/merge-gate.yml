@@ -1,0 +1,41 @@
+# Copy to .github/workflows/compliance-merge-gate.yml, then make the
+# "soc2/merge-gate" commit status required for the base branch.
+#
+# Every trigger here runs the BASE branch's copy of this file, so a pull
+# request cannot edit the step that publishes its own status. Nothing checks
+# out or runs pull request code.
+name: Compliance merge gate
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+  workflow_run:
+    # GitHub requires workflow names here. List every workflow your policy
+    # requires, plus any that publish a required status.
+    workflows: [CI, Secret scan]
+    types: [completed]
+  push:
+    branches: [main] # base moved: re-check every open pull request
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: compliance-merge-gate-${{ github.event.pull_request.number || github.event.workflow_run.head_sha || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - uses: howdycom/compliance-actions/merge-gate@v1 # pin to the release's full commit SHA
+        with:
+          base-branch: main
+          policy-path: .github/compliance/merge-gate.json

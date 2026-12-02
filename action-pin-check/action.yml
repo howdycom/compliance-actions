@@ -1,0 +1,19 @@
+name: Action pin check
+description: Fails when a workflow or action uses another action, reusable workflow or Docker image by a movable tag instead of a full commit SHA or digest.
+author: howdycom
+inputs:
+  paths:
+    description: Directories to scan (comma or newline separated).
+    default: .github/workflows,.github/actions
+  include-root-action:
+    description: Also scan action.yml at the repository root.
+    default: 'true'
+  allow:
+    description: owner/repo patterns that may use any ref (for example your-org/*). Empty means none.
+    default: ''
+outputs:
+  unpinned:
+    description: Number of unpinned references.
+runs:
+  using: node24
+  main: index.mjs

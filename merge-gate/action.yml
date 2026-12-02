@@ -1,0 +1,31 @@
+name: Compliance merge gate
+description: Posts one commit status that is green only when every workflow, job and status the base branch's policy requires succeeded on the pull request's current commit.
+author: howdycom
+branding:
+  icon: shield
+  color: green
+inputs:
+  github-token:
+    description: Token with actions:read, contents:read, pull-requests:read and statuses:write.
+    default: ${{ github.token }}
+  base-branch:
+    description: Protected branch whose pull requests are gated. The policy is read from this branch.
+    required: true
+  policy-path:
+    description: Path of the policy JSON on the base branch.
+    default: .github/compliance/merge-gate.json
+  status-context:
+    description: Commit status name to publish. Make it a required check.
+    default: soc2/merge-gate
+  require-up-to-date:
+    description: Fail pull requests whose branch does not contain the current base commit.
+    default: 'true'
+  pr-number:
+    description: Evaluate only this pull request.
+    default: ''
+outputs:
+  result:
+    description: success, pending, failure or skipped (the worst across evaluated pull requests).
+runs:
+  using: node24
+  main: index.mjs
